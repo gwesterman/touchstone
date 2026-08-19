@@ -222,13 +222,18 @@ in front of the same tools and needs a model provider configured.
 
 ```bash
 PYTHONPATH=src .venv/bin/python -m pytest tests/ -q
-# 41 passed
+# 46 passed
 ```
 
 Every test runs offline, on Python 3.10 through 3.13 in CI. The GitHub layer is
 a patchable seam, which the suite enforces: an early version bound the API
 functions at import time, a unit test leaked a live call, and the seam was
 rebuilt rather than the test loosened.
+
+`tests/test_agent_loop.py` runs the real agent loop against a scripted model
+that implements the SDK's `Model` interface. Tool selection, tool execution, and
+the result returning into the conversation are all exercised with no provider
+reachable. Only the token source is faked.
 
 `tests/test_agent_contract.py` validates the agent surface without running a
 model. It asserts that every tool builds a well-formed spec, that every argument
