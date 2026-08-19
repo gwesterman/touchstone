@@ -86,14 +86,31 @@ def cmd_triage(args) -> int:
 
 
 def cmd_assess(args) -> int:
-    repo, _, _ = args.url.partition("/issues/")
-    repo_name = "/".join(repo.split("/")[-2:])
+    from . import github
+
+    repo_name, number = github.split_url(args.url)
+    # Fetch the real issue. The manipulation check reads prose, and assessing a
+    # body we never retrieved would be exactly the unfounded claim this tool exists
+    # to prevent.
+    try:
+        live = github.issue(repo_name, number)
+    except github.GitHubUnavailable as error:
+        print(f"Could not read the issue: {error}", file=sys.stderr)
+        return 2
+
+    labels = [label["name"] for label in live.get("labels", [])]
     opportunity = Opportunity(
-        title=args.url.rsplit("/", 1)[-1],
+        title=live.get("title", ""),
         url=args.url,
         source="manual",
-        amount=args.amount,
-        raw={"repo": repo_name, "comments": args.comments},
+        amount=args.amount or github.parse_amount(labels),
+        body=live.get("body") or "",
+        raw={
+            "repo": repo_name,
+            "labels": labels,
+            "comments": live.get("comments", args.comments),
+            "assignee": (live.get("assignee") or {}).get("login"),
+        },
     )
     assessment = checks.assess(opportunity)
     print(BAR)

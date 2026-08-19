@@ -11,10 +11,16 @@ from __future__ import annotations
 
 from types import ModuleType
 
-from . import authenticity, contention, provenance, saturation
+from . import authenticity, contention, manipulation, provenance, saturation
 from ..signals import Assessment, Opportunity, Signal, Verdict
 
-REGISTRY: list[ModuleType] = [authenticity, saturation, provenance, contention]
+REGISTRY: list[ModuleType] = [
+    authenticity,
+    saturation,
+    provenance,
+    contention,
+    manipulation,
+]
 
 
 def names() -> list[str]:

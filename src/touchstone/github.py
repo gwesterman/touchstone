@@ -61,6 +61,12 @@ def issue_timeline(full_name: str, number: int) -> list:
     return result if isinstance(result, list) else []
 
 
+@lru_cache(maxsize=512)
+def issue(full_name: str, number: int) -> dict:
+    """One issue, including the body the manipulation check reads."""
+    return _run([f"repos/{full_name}/issues/{number}"])
+
+
 def parse_amount(labels: list[str]) -> float | None:
     """The highest USD figure stamped across an issue's labels.
 

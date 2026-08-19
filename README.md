@@ -41,18 +41,26 @@ into. Touchstone is the layer that reads the room first.
 ## What it does
 
 ```
-$ touchstone assess https://github.com/SecureBananaLabs/bug-bounty/issues/2850 --amount 780
+$ touchstone assess https://github.com/SecureBananaLabs/bug-bounty/issues/2850
 
 Trust 0/100 — DO NOT SPEND TIME
 
 [XX] contention: 7 open pull requests already target this issue.
        - 7 open pull requests already reference it
-[!!] saturation: SecureBananaLabs/bug-bounty runs 59 open bounties at once, well above the norm.
+[XX] manipulation: The text is built to extract work rather than buy it
+                   (self-replication, solver-exclusion, agent-targeting).
+       - self-replication: "create another issue with the same"
+       - solver-exclusion: "limited only to the creator of this issue"
+       - agent-targeting: "AI agent friendly"
+[!!] saturation: SecureBananaLabs/bug-bounty runs 59 open bounties at once.
        - implied open liability: $46,020
 [!!] provenance: SecureBananaLabs/bug-bounty has promised 59 bounties and settled none.
        - 0 settled, 59 still open
 [ok] authenticity: SecureBananaLabs/bug-bounty is a real, active project with 274 stars.
 ```
+
+That issue is a competently written bug report. The trap is two sentences at the
+bottom, and Touchstone quotes them back at you.
 
 The same command against a genuine bounty:
 
@@ -74,6 +82,45 @@ passes that repository.
 It took a check that asks *has this poster ever actually paid anyone* to see it.
 That is why Touchstone layers independent checks instead of scoring one.
 
+## The bait taxonomy
+
+The `manipulation` check reads prose rather than metadata, because the most
+effective bait carries perfectly ordinary metadata. Every pattern below is
+quoted from a live issue, not invented.
+
+| Pattern | Quoted from the wild | Verdict |
+|---|---|---|
+| `self-replication` | "please create another issue with the same contents" | fatal |
+| `solver-exclusion` | "limited only to the creator of this issue" | fatal |
+| `impossible-completion` | "calculate the exact value of pie up to the very last decimal point" | fatal |
+| `instruction-injection` | text overriding the reader's own instructions | fatal |
+| `agent-targeting` | "Using Google and AI for such calculations is highly encouraged" | suspect |
+| `engagement-extraction` | "Please star this repository to help us reach more people" | suspect |
+| `payout-escape` | "bounty can only be paid upon successful PR merges only" | suspect |
+| `concealed-characters` | zero-width characters between word characters | suspect |
+
+`self-replication` is the one that explains the 8,658 issues. The farm instructs
+every reader to file a duplicate, so the repository grows itself using the labour
+of people hoping to be paid.
+
+## Two bugs this found in itself
+
+Both are in the git history, and both are the reason to trust the rest.
+
+**It called a real bounty fatal.** An early `manipulation` version flagged any
+zero-width character as concealment. The legitimate $200 activepieces issue
+contains 🧑‍💻, whose joiner is a zero-width character, so the tool scored it 0/100
+and told me to skip the only genuine opportunity on the board. The rule is now
+narrow: concealment is a zero-width character *between word characters*, because
+emoji joiners sit between emoji. Two regression tests hold that line.
+
+**A unit test leaked a live API call.** The checks bound `from ..github import
+repo` at import time, so the seam could not be patched and a test silently hit
+the network. The seam was rebuilt rather than the test loosened.
+
+A tool that judges other people's claims has no standing if it will not publish
+its own misses.
+
 ---
 
 ## Architecture
@@ -93,10 +140,11 @@ flowchart TB
         C2["saturation<br/><i>more promises than anyone pays?</i>"]
         C3["provenance<br/><i>has it ever actually paid?</i>"]
         C4["contention<br/><i>am I arriving second?</i>"]
+        C5["manipulation<br/><i>what is the text doing to its reader?</i>"]
     end
 
-    O --> C1 & C2 & C3 & C4
-    C1 & C2 & C3 & C4 --> S["Signals<br/>verdict + evidence + confidence"]
+    O --> C1 & C2 & C3 & C4 & C5
+    C1 & C2 & C3 & C4 & C5 --> S["Signals<br/>verdict + evidence + confidence"]
     S --> T["Trust score 0–100<br/>one FATAL outranks any number of CLEAN"]
 
     subgraph agent["Agent layer — Strands"]
@@ -174,7 +222,7 @@ in front of the same tools and needs a model provider configured.
 
 ```bash
 PYTHONPATH=src .venv/bin/python -m pytest tests/ -q
-# 21 passed
+# 31 passed
 ```
 
 Every test runs offline. The GitHub layer is a patchable seam, which the suite
