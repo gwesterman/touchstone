@@ -222,12 +222,19 @@ in front of the same tools and needs a model provider configured.
 
 ```bash
 PYTHONPATH=src .venv/bin/python -m pytest tests/ -q
-# 31 passed
+# 41 passed
 ```
 
-Every test runs offline. The GitHub layer is a patchable seam, which the suite
-enforces: an early version bound the API functions at import time, a unit test
-leaked a live call, and the seam was rebuilt rather than the test loosened.
+Every test runs offline, on Python 3.10 through 3.13 in CI. The GitHub layer is
+a patchable seam, which the suite enforces: an early version bound the API
+functions at import time, a unit test leaked a live call, and the seam was
+rebuilt rather than the test loosened.
+
+`tests/test_agent_contract.py` validates the agent surface without running a
+model. It asserts that every tool builds a well-formed spec, that every argument
+carries a description a model can act on, and that the system prompt still holds
+the injection stance the design rests on. Submitting an agent nobody has run is a
+real risk, and this narrows it to the part a model actually decides.
 
 ---
 
